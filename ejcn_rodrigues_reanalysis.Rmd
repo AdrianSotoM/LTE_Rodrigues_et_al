@@ -1,0 +1,274 @@
+---
+title: "Reanalysis of Rodrigues et al. (EJCN 2026) given the achieved dietary contrast"
+author: "Adrian Soto-Mota, MD, PHD, FACP."
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    df_print: kable
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
+options(digits = 3)
+```
+
+Inputs are the summary statistics in Tables 2 to 4 of Rodrigues et al.
+(doi:10.1038/s41430-026-01845-9). BAL = BALANCED, LC = LOWCARB, LF = LOWFAT, CON = CONTROL.
+
+```{r inputs}
+n <- c(BAL = 27, LC = 25, LF = 23, CON = 26); N <- sum(n)
+
+# Article Table 2: intake during follow-up, mean and SD (% of energy)
+carb_pct <- rbind(BAL = c(53.5, 8.3), LC = c(47.0, 7.8), LF = c(48.0, 11.9), CON = c(50.1, 6.3))
+fat_pct  <- rbind(BAL = c(25.3, 6.2), LC = c(30.5, 6.6), LF = c(31.5, 6.8),  CON = c(29.6, 5.0))
+
+# Prescribed % of energy (BALANCED carbohydrate: midpoint of 55 to 60)
+presc_carb <- c(BAL = 57.5, LC = 35, LF = 65)
+presc_fat  <- c(BAL = 30,   LC = 45, LF = 20)
+
+# Article Table 3: means and SDs at T0, T3, T6, and the time x group p value
+weight_m  <- rbind(BAL = c(82.6, 80.5, 80.5), LC = c(83.8, 81.8, 81.1), LF = c(88.5, 84.8, 85.3), CON = c(86.2, 85.0, 83.6))
+weight_sd <- rbind(BAL = c(9.9, 9.9, 9.2),    LC = c(14.0, 13.4, 13.7), LF = c(11.5, 13.6, 12.2), CON = c(13.9, 14.0, 14.3))
+vat_m     <- rbind(BAL = c(7.9, 7.2, 7.4),    LC = c(7.4, 6.6, 6.7),    LF = c(6.5, 6.1, 5.4),    CON = c(7.3, 6.9, 6.7))
+vat_sd    <- rbind(BAL = c(2.6, 2.7, 2.9),    LC = c(2.6, 2.4, 2.7),    LF = c(2.2, 2.0, 2.0),    CON = c(3.6, 3.4, 3.4))
+p_int <- c(weight = 0.588, vat = 0.098)
+
+# Article Table 4: first and third quartiles of % change from T0 to T6
+weight_iqr <- rbind(BAL = c(0.5, 5.0),   LC = c(0.2, 6.4),  LF = c(0.3, 5.9),  CON = c(0.1, 5.6))
+vat_iqr    <- rbind(BAL = c(-2.8, 10.4), LC = c(1.8, 23.4), LF = c(1.7, 35.2), CON = c(-0.5, 20.6))
+```
+
+```{r functions}
+# Power of a two-sided two-sample t test for a true difference `delta`
+power_t <- function(delta, sd, n1, n2, alpha = 0.05) {
+  df  <- n1 + n2 - 2
+  ncp <- delta / (sd * sqrt(1 / n1 + 1 / n2))   # true difference in units of its standard error
+  tc  <- qt(1 - alpha / 2, df)
+  pt(tc, df, ncp = ncp, lower.tail = FALSE) + pt(-tc, df, ncp = ncp)
+}
+
+# Smallest true difference detected with 80% power
+mde <- function(sd, n1, n2) uniroot(function(d) power_t(d, sd, n1, n2) - 0.80, c(1e-6, 1.5 * sd))$root
+```
+
+# 1. Achieved dietary contrast (Table 1 of the letter)
+
+The achieved contrast is the difference in reported carbohydrate percentage between two
+arms, with a Welch 95% CI. Dividing it by the prescribed difference gives the fraction of
+the intended contrast that was delivered: -1.0 / -30 = 3% for LOWCARB vs LOWFAT.
+
+The equivalence test (TOST, Lakens 2017) asks whether the achieved difference lies within
+half the prescribed contrast (15 pp for LOWCARB vs LOWFAT). Two one-sided t tests compare
+the difference with -15 and with +15; the larger p value is reported. A small p means the
+two arms ate equivalent amounts of carbohydrate within that margin.
+
+```{r table1}
+contrast <- function(a, b) {
+  d  <- unname(carb_pct[a, 1] - carb_pct[b, 1])
+  se <- unname(sqrt(carb_pct[a, 2]^2 / n[[a]] + carb_pct[b, 2]^2 / n[[b]]))
+  df <- unname(se^4 / ((carb_pct[a, 2]^2 / n[[a]])^2 / (n[[a]] - 1) + (carb_pct[b, 2]^2 / n[[b]])^2 / (n[[b]] - 1)))
+  ci <- d + c(-1, 1) * qt(0.975, df) * se
+  pres <- presc_carb[[a]] - presc_carb[[b]]
+  data.frame(contrast = paste(a, "vs", b), prescribed_carb = pres, achieved_carb = d,
+             lo95 = ci[1], hi95 = ci[2], fraction_achieved = d / pres,
+             achieved_fat = unname(fat_pct[a, 1] - fat_pct[b, 1]),
+             prescribed_fat = presc_fat[[a]] - presc_fat[[b]],
+             # TOST: is the achieved difference within half the prescribed contrast?
+             tost_p_half_prescribed = max(pt((d + abs(pres) / 2) / se, df, lower.tail = FALSE),
+                                          pt((d - abs(pres) / 2) / se, df)))
+}
+table1 <- rbind(contrast("LC", "LF"), contrast("LC", "BAL"), contrast("LF", "BAL"))
+table1
+frac <- setNames(abs(table1$fraction_achieved), table1$contrast)
+```
+
+Expected: LC vs LF -1.0 pp (-6.9 to 4.9), fraction 0.033; LC vs BAL -6.5 pp (-11.0 to -2.0),
+fraction 0.29. TOST for LC vs LF: p = 0.00001, reported as p < 0.001. The largest difference compatible with the LC vs LF data is 6.9 pp, under
+a quarter of the prescribed 30 pp.
+
+# 2. The authors' 74% post hoc power
+
+The authors computed power "based on the observed time x group effect". The chunk below
+reproduces that logic from the p value alone: p = 0.098 fixes the F statistic, and
+"observed power" is the power to detect an effect exactly equal to that F. Because it is
+a function of p only, it adds no information.
+
+```{r observed-power}
+df1 <- 6; df2 <- 2 * (N - 4)                               # (3 - 1) x (4 - 1) and (3 - 1) x (101 - 4)
+F_vat <- qf(p_int[["vat"]], df1, df2, lower.tail = FALSE)  # F implied by p = 0.098
+c(F = F_vat,
+  observed_power = pf(qf(0.05, df1, df2, lower.tail = FALSE), df1, df2, ncp = F_vat * df1, lower.tail = FALSE))
+```
+
+Expected: F = 1.81, observed power 0.67 (the authors report 0.74).
+
+# 3. Why the SD of change had to be reconstructed
+
+A confidence interval or a power calculation for the between-arm difference in change
+needs the SD of each participant's change from T0 to T6. The article gives the SD at T0
+and at T6, but the SD of the change also depends on how strongly the two measurements
+correlate within a person, which is not reported. With a correlation of 0.95 the SD of
+weight change is about 4 kg; with a correlation of 0.5 it would be about 12 kg. Two
+pieces of published information pin it down:
+
+**(a) The time x group p value.** F = (interaction mean square) / (error mean square).
+The interaction mean square depends only on the published cell means and sample sizes,
+and the published p gives F. The error mean square is therefore known, and under
+compound symmetry the SD of change is sqrt(2 x error mean square).
+
+**(b) The interquartile range of percentage change (Table 4).** For a normal variable
+SD = IQR / 1.349. Multiplying by the baseline mean converts it to kg or cm.
+
+```{r sd-change}
+sd_change <- function(M, p, iqr) {
+  w  <- n[rownames(M)]
+  gm <- rowMeans(M); tm <- colSums(M * w) / N; gr <- sum(gm * w) / N
+  ss_int <- sum(w * (M - outer(gm, rep(1, 3)) - outer(rep(1, 4), tm) + gr)^2)  # interaction sum of squares
+  mse    <- ss_int / df1 / qf(p, df1, df2, lower.tail = FALSE)                 # error mean square implied by p
+  sd_g   <- (iqr[, 2] - iqr[, 1]) / 1.349 / 100 * M[, 1]                       # per-arm SD from the IQR
+  c(from_p_value = sqrt(2 * mse), from_iqr = sqrt(sum((w - 1) * sd_g^2) / (N - 4)))
+}
+sd_w <- sd_change(weight_m, p_int[["weight"]], weight_iqr)
+sd_v <- sd_change(vat_m,    p_int[["vat"]],    vat_iqr)
+stopifnot(all(is.finite(c(sd_w, sd_v))))
+rbind(weight_kg = sd_w, vat_cm = sd_v)
+```
+
+Expected: weight 4.56 and 3.46 kg; VAT 1.11 and 1.20 cm. Both values are carried forward,
+so results are ranges. Confidence intervals in the letter use the smaller SD, which gives
+the narrower interval and is the less favourable choice for our argument.
+
+# 4. Between-diet differences and power (Table 2 of the letter)
+
+**Difference and CI.** Difference in mean change (T6 minus T0) between arms, plus or minus
+t x SE, with SE = SD of change x sqrt(1/n1 + 1/n2).
+
+**Minimum detectable difference.** The true difference at which a t test with these
+sample sizes and SD reaches 80% power: about 2.8 x SE, or 3 to 4 kg.
+
+**How the 5% power arises.** If a diet acts through its composition, the expected
+difference between arms is the effect of the full prescription multiplied by the fraction
+of the contrast delivered. For LOWCARB vs LOWFAT:
+
+- A 2 kg effect of the full prescription becomes 2 x 0.033 = 0.07 kg.
+- The SE of the difference is 1.0 to 1.3 kg, so the expected t statistic is
+  0.07 / 1.3 = 0.05.
+- A t test whose expected statistic is essentially zero rejects only by chance, at the
+  5% type I error rate. Power is therefore 5%.
+
+```{r table2}
+row <- function(M, sds, a, b, full_effect, label) {
+  d   <- unname((M[a, 3] - M[a, 1]) - (M[b, 3] - M[b, 1]))  # difference in mean change (unname: R keeps the row name)
+  se  <- min(sds) * sqrt(1 / n[[a]] + 1 / n[[b]])           # SE with the smaller SD
+  ci  <- d + c(-1, 1) * qt(0.975, n[[a]] + n[[b]] - 2) * se
+  f   <- frac[[paste(a, "vs", b)]]                          # fraction of the contrast delivered
+  m   <- sapply(sds, mde, n1 = n[[a]], n2 = n[[b]])         # one value per SD reconstruction
+  pw  <- sapply(sds, function(s) power_t(full_effect * f, s, n[[a]], n[[b]]))
+  data.frame(outcome = label, contrast = paste(a, "vs", b), diff = d, lo95 = ci[1], hi95 = ci[2],
+             mde_low = min(m), mde_high = max(m),
+             expected_diff_at_achieved_contrast = full_effect * f,
+             power_low = min(pw), power_high = max(pw), row.names = NULL)
+}
+table2 <- rbind(row(weight_m, sd_w, "LC", "LF",  2, "Weight, kg"),
+                row(weight_m, sd_w, "LC", "BAL", 2, "Weight, kg"),
+                row(vat_m,    sd_v, "LC", "LF",  1, "VAT, cm"),
+                row(vat_m,    sd_v, "LC", "BAL", 1, "VAT, cm"))
+table2
+
+# Text of the letter: the weight CI for LOWCARB vs LOWFAT includes 1.15 kg in either direction
+# (1.15 kg = advantage of low-carbohydrate over low-fat interventions in Tobias et al. 2015)
+with(table2[1, ], c(lo95 = lo95, hi95 = hi95, includes_both = lo95 <= -1.15 & hi95 >= 1.15))
+```
+
+Expected, weight LC vs LF: 0.5 kg (-1.5 to 2.5), minimum detectable difference 2.9 to 3.8 kg,
+expected difference 0.07 kg, power 0.050. LC vs BAL: -0.6 kg (-2.5 to 1.3), 2.7 to 3.6 kg,
+power 0.07 to 0.09. VAT LC vs LF: 0.4 cm (-0.2 to 1.0), 0.92 to 0.99 cm, power 0.051.
+VAT LC vs BAL: -0.2 cm (-0.8 to 0.4), 0.88 to 0.95 cm, power 0.14 to 0.15.
+
+# 5. Sensitivity analyses (Table 2 of the letter)
+
+Computed for the same four comparisons as section 4, under each SD reconstruction.
+
+**Equivalence test (TOST, Lakens 2017).** Two one-sided t tests ask whether the difference
+lies above the lower bound and below the upper bound (2 kg for weight; 0.5 SD of change
+for VAT). Equivalence requires both to be significant, so the larger p value is reported.
+None is below 0.05: the trial cannot claim the diets were equivalent.
+
+**Default Bayes factor (Rouder et al. 2009).** Compares the null with an alternative that
+places a Cauchy prior (scale 0.707) on the standardized difference. The scale is the median
+absolute effect the alternative expects: half of its plausible effects are smaller than
+0.707 SD. Rouder et al. proposed a scale of 1; 0.707 (the square root of 2, divided by 2)
+is the "medium" setting that later became standard in the BayesFactor package and JASP,
+because a scale of 1 expects effects larger than most trials find. A wider scale favours
+the null more, so 0.707 is the more cautious of the two conventional choices here. Values of 2 to 3
+are weak support for no difference between the groups as labelled. This test ignores
+what the groups ate.
+
+**Scaled Bayes factor (Dienes 2014).** Compares how well two hypotheses predict the
+observed difference. Under the null the true difference is 0, so the observed one varies
+with SD = SE. Under the alternative the true difference comes from a normal distribution
+whose SD is a plausible effect (2 kg or 1 cm) multiplied by the fraction of the contrast
+delivered: 2 x 0.033 = 0.07 kg for LOWCARB vs LOWFAT. The observed difference then varies
+with SD = sqrt(SE^2 + 0.07^2), almost identical to SE. Both hypotheses predict the same
+data, so the ratio is 1.00 and the result supports neither.
+
+```{r sensitivity}
+# Default (JZS) Bayes factor for the null from a two-sample t statistic
+jzs_bf01 <- function(t, n1, n2, r = 0.707) {
+  nu <- n1 + n2 - 2; neff <- n1 * n2 / (n1 + n2)
+  f <- function(g) (1 + neff * g)^(-0.5) * (1 + t^2 / ((1 + neff * g) * nu))^(-(nu + 1) / 2) *
+    r / sqrt(2 * pi) * exp(-1.5 * log(g) - r^2 / (2 * g))          # likelihood averaged over the prior
+  (1 + t^2 / nu)^(-(nu + 1) / 2) / integrate(f, 0, Inf)$value
+}
+
+sens_row <- function(M, sds, a, b, plausible, bound_fun, label) {
+  d  <- unname((M[a, 3] - M[a, 1]) - (M[b, 3] - M[b, 1]))
+  f  <- frac[[paste(a, "vs", b)]]
+  df <- n[[a]] + n[[b]] - 2
+  out <- sapply(sds, function(s) {
+    se <- s * sqrt(1 / n[[a]] + 1 / n[[b]]); bound <- bound_fun(s)
+    c(max(pt((d + bound) / se, df, lower.tail = FALSE), pt((d - bound) / se, df)),   # TOST p
+      jzs_bf01(d / se, n[[a]], n[[b]]),                                              # default BF01
+      dnorm(d, 0, se) / dnorm(d, 0, sqrt(se^2 + (plausible * f)^2)))                 # scaled BF01
+  })
+  out <- matrix(out, nrow = 3, dimnames = list(c("tost_p", "bf01_default", "bf01_scaled"), NULL))
+  data.frame(outcome = label, contrast = paste(a, "vs", b),
+             tost_p_low = min(out["tost_p", ]),             tost_p_high = max(out["tost_p", ]),
+             bf01_default_low = min(out["bf01_default", ]), bf01_default_high = max(out["bf01_default", ]),
+             bf01_scaled_low = min(out["bf01_scaled", ]),   bf01_scaled_high = max(out["bf01_scaled", ]),
+             row.names = NULL)
+}
+kg2  <- function(s) 2          # weight: bound of 2 kg
+half <- function(s) 0.5 * s    # VAT: bound of 0.5 SD of change
+rbind(sens_row(weight_m, sd_w, "LC", "LF",  2, kg2,  "Weight, kg"),
+      sens_row(weight_m, sd_w, "LC", "BAL", 2, kg2,  "Weight, kg"),
+      sens_row(vat_m,    sd_v, "LC", "LF",  1, half, "VAT, cm"),
+      sens_row(vat_m,    sd_v, "LC", "BAL", 1, half, "VAT, cm"))
+```
+
+Expected (TOST p; default BF01; scaled BF01). Weight LC vs LF: 0.07 to 0.13; 3.1 to 3.3; 1.00.
+Weight LC vs BAL: 0.08 to 0.14; 3.1 to 3.3; 1.08 to 1.11. VAT LC vs LF: 0.28 to 0.32;
+1.9 to 2.0; 1.00. VAT LC vs BAL: 0.12 to 0.13; 3.0 to 3.1; 1.23 to 1.24.
+
+# 6. Effect of the full prescription needed for 80% power (Table 2 and text)
+
+Section 4 gives the smallest difference between arms that the trial could detect with 80%
+power. Dividing it by the fraction of the contrast delivered gives the effect that the
+full prescription would need to have for the trial to detect it. For LOWCARB vs LOWFAT the
+fraction is 1.0 / 30 = 0.0333, so 2.86 kg / 0.0333 = 86 kg with the smaller SD and
+3.77 kg / 0.0333 = 113 kg with the larger. The mean baseline body weight of the 101
+completers was 85 kg.
+
+```{r needed-effect}
+fr <- unname(frac[table2$contrast])
+data.frame(table2[, c("outcome", "contrast", "mde_low", "mde_high")],
+           fraction_achieved = fr, needed_low = table2$mde_low / fr, needed_high = table2$mde_high / fr)
+```
+
+Expected: weight LC vs LF 86 to 113 kg, LC vs BAL 9.5 to 12.5 kg; VAT LC vs LF 27 to 30 cm,
+LC vs BAL 3.0 to 3.3 cm.
+
+```{r session}
+sessionInfo()
+```
