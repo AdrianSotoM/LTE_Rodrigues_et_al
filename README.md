@@ -32,12 +32,11 @@ individual participant data were used.
 ## What the Rmd contains
 
 1. Achieved versus prescribed dietary contrast (Table 1 of the Correspondence).
-2. The authors' post hoc power, shown to be observed power.
+2. The authors' 74% post hoc power, shown to be observed power, and why the 5% power at the
+   achieved contrast is the relevant value.
 3. Reconstruction of the SD of change, which the article does not report.
 4. Between-diet differences, minimum detectable differences and power (Table 2).
 5. Sensitivity analyses: equivalence tests (TOST) and Bayes factors (Table 2).
-6. The effect of the full prescription that the trial would have needed to reach 80% power
-   (Table 2 and text).
 
 ## Contact
 

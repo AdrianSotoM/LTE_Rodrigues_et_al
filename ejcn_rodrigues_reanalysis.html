@@ -369,9 +369,6 @@ change had to be reconstructed</a></li>
 Between-diet differences and power (Table 2 of the letter)</a></li>
 <li><a href="#sensitivity-analyses-table-2-of-the-letter" id="toc-sensitivity-analyses-table-2-of-the-letter">5. Sensitivity
 analyses (Table 2 of the letter)</a></li>
-<li><a href="#effect-of-the-full-prescription-needed-for-80-power-table-2-and-text" id="toc-effect-of-the-full-prescription-needed-for-80-power-table-2-and-text">6.
-Effect of the full prescription needed for 80% power (Table 2 and
-text)</a></li>
 </ul>
 </div>
 
@@ -519,6 +516,7 @@ c(F = F_vat,
 ##          1.815          0.671</code></pre>
 <p>Expected: F = 1.81, observed power 0.67 (the authors report
 0.74).</p>
+<p>The 74% therefore describes the sample, and the 5% reported in the letter describes the design. Power is defined for an effect specified in advance. The effect this trial could test is that of the prescribed diets at the contrast participants achieved, and section 4 computes power for that effect: a 2 kg (or 1 cm) advantage of one full prescription multiplied by the 3% of the contrast delivered. The result is 5%, the type I error rate.</p>
 </div>
 <div id="why-the-sd-of-change-had-to-be-reconstructed" class="section level1">
 <h1>3. Why the SD of change had to be reconstructed</h1>
@@ -817,84 +815,7 @@ rbind(sens_row(weight_m, sd_w, &quot;LC&quot;, &quot;LF&quot;,  2, kg2,  &quot;W
 to 0.13; 3.1 to 3.3; 1.00. Weight LC vs BAL: 0.08 to 0.14; 3.1 to 3.3;
 1.08 to 1.11. VAT LC vs LF: 0.28 to 0.32; 1.9 to 2.0; 1.00. VAT LC vs
 BAL: 0.12 to 0.13; 3.0 to 3.1; 1.23 to 1.24.</p>
-</div>
-<div id="effect-of-the-full-prescription-needed-for-80-power-table-2-and-text" class="section level1">
-<h1>6. Effect of the full prescription needed for 80% power (Table 2 and
-text)</h1>
-<p>Section 4 gives the smallest difference between arms that the trial
-could detect with 80% power. Dividing it by the fraction of the contrast
-delivered gives the effect that the full prescription would need to have
-for the trial to detect it. For LOWCARB vs LOWFAT the fraction is 1.0 /
-30 = 0.0333, so 2.86 kg / 0.0333 = 86 kg with the smaller SD and 3.77 kg
-/ 0.0333 = 113 kg with the larger. The mean baseline body weight of the
-101 completers was 85 kg.</p>
-<pre class="r"><code>fr &lt;- unname(frac[table2$contrast])
-data.frame(table2[, c(&quot;outcome&quot;, &quot;contrast&quot;, &quot;mde_low&quot;, &quot;mde_high&quot;)],
-           fraction_achieved = fr, needed_low = table2$mde_low / fr, needed_high = table2$mde_high / fr)</code></pre>
-<div class="kable-table">
-<table>
-<colgroup>
-<col width="13%" />
-<col width="12%" />
-<col width="10%" />
-<col width="11%" />
-<col width="22%" />
-<col width="13%" />
-<col width="15%" />
-</colgroup>
-<thead>
-<tr class="header">
-<th align="left">outcome</th>
-<th align="left">contrast</th>
-<th align="right">mde_low</th>
-<th align="right">mde_high</th>
-<th align="right">fraction_achieved</th>
-<th align="right">needed_low</th>
-<th align="right">needed_high</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td align="left">Weight, kg</td>
-<td align="left">LC vs LF</td>
-<td align="right">2.858</td>
-<td align="right">3.77</td>
-<td align="right">0.033</td>
-<td align="right">85.75</td>
-<td align="right">113.02</td>
-</tr>
-<tr class="even">
-<td align="left">Weight, kg</td>
-<td align="left">LC vs BAL</td>
-<td align="right">2.741</td>
-<td align="right">3.61</td>
-<td align="right">0.289</td>
-<td align="right">9.49</td>
-<td align="right">12.51</td>
-</tr>
-<tr class="odd">
-<td align="left">VAT, cm</td>
-<td align="left">LC vs LF</td>
-<td align="right">0.916</td>
-<td align="right">0.99</td>
-<td align="right">0.033</td>
-<td align="right">27.48</td>
-<td align="right">29.71</td>
-</tr>
-<tr class="even">
-<td align="left">VAT, cm</td>
-<td align="left">LC vs BAL</td>
-<td align="right">0.879</td>
-<td align="right">0.95</td>
-<td align="right">0.289</td>
-<td align="right">3.04</td>
-<td align="right">3.29</td>
-</tr>
-</tbody>
-</table>
-</div>
-<p>Expected: weight LC vs LF 86 to 113 kg, LC vs BAL 9.5 to 12.5 kg; VAT
-LC vs LF 27 to 30 cm, LC vs BAL 3.0 to 3.3 cm.</p>
+
 <pre class="r"><code>sessionInfo()</code></pre>
 <pre><code>## R version 4.4.3 (2025-02-28 ucrt)
 ## Platform: x86_64-w64-mingw32/x64

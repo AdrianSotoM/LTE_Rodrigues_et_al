@@ -103,6 +103,12 @@ c(F = F_vat,
 
 Expected: F = 1.81, observed power 0.67 (the authors report 0.74).
 
+The 74% therefore describes the sample, and the 5% reported in the letter describes the
+design. Power is defined for an effect specified in advance. The effect this trial could
+test is that of the prescribed diets at the contrast participants achieved, and section 4
+computes power for that effect: a 2 kg (or 1 cm) advantage of one full prescription
+multiplied by the 3% of the contrast delivered. The result is 5%, the type I error rate.
+
 # 3. Why the SD of change had to be reconstructed
 
 A confidence interval or a power calculation for the between-arm difference in change
@@ -250,24 +256,6 @@ rbind(sens_row(weight_m, sd_w, "LC", "LF",  2, kg2,  "Weight, kg"),
 Expected (TOST p; default BF01; scaled BF01). Weight LC vs LF: 0.07 to 0.13; 3.1 to 3.3; 1.00.
 Weight LC vs BAL: 0.08 to 0.14; 3.1 to 3.3; 1.08 to 1.11. VAT LC vs LF: 0.28 to 0.32;
 1.9 to 2.0; 1.00. VAT LC vs BAL: 0.12 to 0.13; 3.0 to 3.1; 1.23 to 1.24.
-
-# 6. Effect of the full prescription needed for 80% power (Table 2 and text)
-
-Section 4 gives the smallest difference between arms that the trial could detect with 80%
-power. Dividing it by the fraction of the contrast delivered gives the effect that the
-full prescription would need to have for the trial to detect it. For LOWCARB vs LOWFAT the
-fraction is 1.0 / 30 = 0.0333, so 2.86 kg / 0.0333 = 86 kg with the smaller SD and
-3.77 kg / 0.0333 = 113 kg with the larger. The mean baseline body weight of the 101
-completers was 85 kg.
-
-```{r needed-effect}
-fr <- unname(frac[table2$contrast])
-data.frame(table2[, c("outcome", "contrast", "mde_low", "mde_high")],
-           fraction_achieved = fr, needed_low = table2$mde_low / fr, needed_high = table2$mde_high / fr)
-```
-
-Expected: weight LC vs LF 86 to 113 kg, LC vs BAL 9.5 to 12.5 kg; VAT LC vs LF 27 to 30 cm,
-LC vs BAL 3.0 to 3.3 cm.
 
 ```{r session}
 sessionInfo()
